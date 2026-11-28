@@ -3,11 +3,11 @@
    Toutes les couleurs et dimensions réglables sont ici. */
 :root {
   --bg: #18171d;
-  --surface: rgb(24 19 38 / 0.82);
+  --surface: rgba(45, 14, 14, 0.78);
   /* fond des panneaux flottants */
   --card: rgb(255 255 255 / 0.06);
   /* fond d'une carte d'article */
-  --card-hover: rgb(255 255 255 / 0.11);
+  --card-hover: rgba(53, 22, 22, 0.11);
   --line: rgb(255 255 255 / 0.1);
   --text: #f7efe4;
   --muted: #a99fb5;
@@ -21,8 +21,16 @@
   --radius: 16px;
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
-  --detail-color: #242130;
-  /* couleur de la zone de la fiche (ici un bordeaux, comme la maquette) */
+  /* couleur de la zone de la fiche */
+  --detail-color: rgba(166, 46, 68, 0.452);
+}
+
+@font-face {
+  font-family: 'BloomsHand';
+  src: url('./assets/fonts/BloomsHand-Regular.woff2') format('woff2');
+  font-weight: 700;
+  /* the weight this file contains */
+  font-display: swap;
 }
 
 * {
@@ -36,8 +44,8 @@ body {
   overflow: hidden;
   /* Fond : crépuscule violet, plus clair derrière la chambre, pour faire ressortir ses tons orangés. */
   background:
-    radial-gradient(ellipse 70% 55% at 50% 58%, rgba(50, 34, 201, 0.38), transparent 70%),
-    radial-gradient(ellipse 120% 90% at 50% 45%, #18171d 0%, #2a292c 48%, var(--bg) 100%);
+    radial-gradient(ellipse 70% 55% at 50% 58%, rgba(0, 0, 0, 0.38), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 45%, #000000 0%, #000000 48%, var(--bg) 100%);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -257,6 +265,7 @@ a:focus-visible,
 }
 
 .label {
+
   position: absolute;
   top: 0;
   left: 0;
@@ -264,13 +273,14 @@ a:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 13px 7px 11px;
+  padding: 2px 15px 7px 11px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: 5px;
+  background: rgba(37, 9, 231, 0.12);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  font-size: 13px;
+  font-family: 'BloomsHand';
+  font-size: 25px;
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
@@ -286,6 +296,7 @@ a:focus-visible,
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 0 rgb(255 157 60 / 0.6);
+  transform: translateY(3px);
   animation: pulse 2s ease-out infinite;
 }
 
@@ -306,6 +317,7 @@ a:focus-visible,
 @keyframes pulse {
   to {
     box-shadow: 0 0 0 9px rgb(255 157 60 / 0);
+    transform: translateY(3px);
   }
 }
 
@@ -315,9 +327,10 @@ a:focus-visible,
   bottom: max(20px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   margin: 0;
-  padding: 8px 14px;
+  padding: 6px 12px 6px 10px;
   max-width: calc(100% - 32px);
   border-radius: 999px;
+  border: 2px solid var(--accent);
   background: rgb(0 0 0 / 0.45);
   color: var(--muted);
   font-size: 13px;
@@ -354,7 +367,7 @@ a:focus-visible,
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  padding: 20px 14px 18px 20px;
+  padding: 20px 14px 18px 30px;
   /* Lueur de couleur derrière le titre, comme l'en-tête d'une playlist. */
   background: linear-gradient(180deg, rgb(255 157 60 / 0.22), transparent);
 }
@@ -378,8 +391,9 @@ a:focus-visible,
 
 .panel-head h2 {
   margin: 2px 0;
-  font-size: 28px;
+  font-size: 50px;
   line-height: 1.1;
+  font-family: "Bloomshand";
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }

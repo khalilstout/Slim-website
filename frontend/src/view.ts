@@ -52,7 +52,7 @@ function buildAmbiance(scene: THREE.Scene): THREE.Points {
   const halo = new THREE.Mesh(
     new THREE.PlaneGeometry(22, 22),
     new THREE.MeshBasicMaterial({
-      map: glowTexture('rgb(150 100 70 / 0.5)', 'rgb(150 80 60 / 0)'),
+      map: glowTexture('rgb(0 0 0 / 0.5)', 'rgb(0 0 0 / 0)'),
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -177,7 +177,7 @@ export function createRoomView(
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.rotateSpeed = 0.6;
-  controls.minAzimuthAngle = HOME_AZIMUTH - 0.55;
+  controls.minAzimuthAngle = HOME_AZIMUTH - 1;
   controls.maxAzimuthAngle = HOME_AZIMUTH + 1;
   controls.minPolarAngle = 0.75;
   controls.maxPolarAngle = 1.42;

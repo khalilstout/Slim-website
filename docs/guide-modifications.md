@@ -142,6 +142,7 @@ Tout est dans `frontend/src/main.ts`, sauf mention contraire.
 | Indication « Clique sur les objets… » | `hint` |
 | Petite ligne au-dessus des titres (« Playlist merch », « Ta sélection », « Easter egg ») | `overline` dans `showShop`, `renderCart`, `select` |
 | Lignes d'articles d'un rayon | `productRow` |
+| Détail d'un article | `ShowProduct`| 
 | Lignes du panier, boutons − / + | `cartRow`, `renderCart` |
 | Notification « Ajouté au panier » | `showToast` |
 | Texte « Actus » et textes des easter eggs | `frontend/src/config.ts`, `interactables` |
@@ -179,6 +180,7 @@ orange repris des fenêtres de la chambre.
 | Pied du panneau (changement de rayon, total) | `.panel-nav`, `.dots`, `.panel-total` |
 | Notification | `.toast` |
 | Écran de chargement et barres animées | `.loader`, `.bars` |
+| Options liées aux détails | `*-details` |
 | Passage en mode téléphone (panneau en bas) | Bloc `@media (max-width: 760px)`, tout en bas |
 
 Les pochettes sans photo prennent une teinte calculée à partir du numéro de
