@@ -10,6 +10,7 @@ export interface Product {
   /** Prix déjà mis en forme (« 12,00 € »). */
   price: string;
   image: string | null;
+  description?: string;
 }
 
 export interface Category {
@@ -150,8 +151,8 @@ interface DemoProduct extends Product {
 const euro = (amount: number) =>
   amount.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
-function demoProduct(id: number, name: string, amount: number): DemoProduct {
-  return { id, attributeId: 0, name, amount, price: euro(amount), image: null };
+function demoProduct(id: number, name: string, amount: number, description?: string): DemoProduct {
+  return { id, attributeId: 0, name, amount, price: euro(amount), image: null, description };
 }
 
 /** Catalogue fictif. Les `slug` doivent correspondre aux catégories de config.ts. */
@@ -160,7 +161,7 @@ export const demoCatalog: (Category & { products: DemoProduct[] })[] = [
     slug: 'cds',
     name: 'CDs',
     products: [
-      demoProduct(1, "J'rentre dedans", 12),
+      demoProduct(1, "J'rentre dedans", 12, "une description test qui ne sert absoluement à rien à part prendre de la place \n \n oui oui"),
       demoProduct(2, "J'reste dedans + exclu", 15),
       demoProduct(3, 'Vinyle édition limitée', 28),
     ],

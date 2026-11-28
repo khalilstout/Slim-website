@@ -52,7 +52,7 @@ function buildAmbiance(scene: THREE.Scene): THREE.Points {
   const halo = new THREE.Mesh(
     new THREE.PlaneGeometry(22, 22),
     new THREE.MeshBasicMaterial({
-      map: glowTexture('rgb(255 150 70 / 0.5)', 'rgb(255 120 60 / 0)'),
+      map: glowTexture('rgb(150 100 70 / 0.5)', 'rgb(150 80 60 / 0)'),
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,

@@ -40,6 +40,7 @@ const ICON_PATHS = {
   frame: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 16l3-4 2 2.5 1.5-2L17 16"/>',
   note: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
+  back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
 } as const;
 type IconName = keyof typeof ICON_PATHS;
 
@@ -182,27 +183,31 @@ interface PanelContent {
   art?: HTMLElement;
   body: Child[];
   footer?: Child;
+  subheader?: Child;
+}
+
+function panelHead(content: PanelContent): HTMLElement {
+  const close = h('button', { class: 'close', ariaLabel: 'Fermer' }, icon('close'));
+  close.addEventListener('click', closePanel);
+  return h(
+    'div',
+    { class: 'panel-head' },
+    content.art ?? null,
+    h(
+      'div',
+      { class: 'panel-title' },
+      h('p', { class: 'overline' }, content.overline),
+      h('h2', {}, content.title),
+      content.meta ? h('p', { class: 'meta' }, content.meta) : null,
+    ),
+    close,
+  );
 }
 
 function openPanel(content: PanelContent): number {
-  const close = h('button', { class: 'close', ariaLabel: 'Fermer' }, icon('close'));
-  close.addEventListener('click', closePanel);
-  panel.replaceChildren(
-    h(
-      'div',
-      { class: 'panel-head' },
-      content.art ?? null,
-      h(
-        'div',
-        { class: 'panel-title' },
-        h('p', { class: 'overline' }, content.overline),
-        h('h2', {}, content.title),
-        content.meta ? h('p', { class: 'meta' }, content.meta) : null,
-      ),
-      close,
-    ),
-    h('div', { class: 'panel-body' }, ...content.body),
-  );
+  const head = panelHead(content); // titre + bouton fermer, toujours présent
+  panel.replaceChildren(head, h('div', { class: 'panel-body' }, ...content.body));
+  if (content.subheader) head.after(content.subheader); // juste sous l'en-tête
   if (content.footer) panel.append(content.footer);
   panel.setAttribute('aria-label', content.title);
   panel.hidden = false;
@@ -221,6 +226,17 @@ function closePanel() {
   setSection('home');
 }
 
+function shelfHead(item: Interactable, slug: string, title: string, meta?: string) {
+  const iconName = CATEGORY_ICONS[slug] ?? 'note';
+  return {
+    overline: 'Playlist merch',
+    title,
+    meta,
+    art: cover({ id: shopItems.indexOf(item) + 3, image: null }, iconName, 'large'),
+    footer: shopFooter(item),
+  };
+}
+
 /** Indique à la vue 3D la place que prend le panneau, pour qu'elle recentre la chambre à côté. */
 function syncInset() {
   if (panel.hidden) return view?.setInset(0, 0);
@@ -231,37 +247,110 @@ function syncInset() {
 }
 
 const message = (text: string) => h('p', { class: 'muted' }, text);
-
-// ----- Rayon : une playlist d'articles -----
-function productRow(product: Product, index: number, category: Category): HTMLElement {
-  const iconName = CATEGORY_ICONS[category.slug] ?? 'note';
-  const add = h('button', { class: 'round add', ariaLabel: `Ajouter ${product.name} au panier` }, icon('plus'));
-  add.addEventListener('click', async () => {
-    add.disabled = true;
+function bindAddToCart(
+  button: HTMLButtonElement,
+  product: Product,
+  iconName: IconName,
+  restore: IconName,
+  size = 20,
+) {
+  button.addEventListener('click', async () => {
+    button.disabled = true;
     try {
       updateBadge(await shop.add(product));
       showToast('Ajouté au panier', { cover: cover(product, iconName, 'small'), title: product.name });
-      add.replaceChildren(icon('check'));
-      add.classList.add('done');
+      button.replaceChildren(icon('check', size));
+      button.classList.add('done');
       window.setTimeout(() => {
-        add.replaceChildren(icon('plus'));
-        add.classList.remove('done');
+        button.replaceChildren(icon(restore, size));
+        button.classList.remove('done');
       }, 1400);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Impossible d'ajouter au panier");
     } finally {
-      add.disabled = false;
+      button.disabled = false;
     }
   });
-  return h(
+}
+// ----- Rayon : une playlist d'articles -----
+function productRow(product: Product, index: number, category: Category, onOpen: () => void): HTMLElement {
+  const iconName = CATEGORY_ICONS[category.slug] ?? 'note';
+  const add = h('button', { class: 'round add', ariaLabel: `Ajouter ${product.name} au panier` }, icon('plus'));
+  bindAddToCart(add, product, iconName, 'plus');
+
+  const row = h(
     'li',
     { class: 'track' },
     h('span', { class: 'track-index', ariaHidden: 'true' }, String(index + 1).padStart(2, '0')),
     cover(product, iconName),
-    h('span', { class: 'track-text' }, h('strong', {}, product.name), h('small', {}, category.name)),
+    // un vrai <button> : accessible au clavier (Tab + Entrée)
+    h('button', { class: 'track-text' }, h('strong', {}, product.name), h('small', {}, category.name)),
     h('span', { class: 'price' }, product.price),
     add,
   );
+  // toute la ligne est cliquable, sauf le bouton « + »
+  row.addEventListener('click', (event) => {
+    if (!(event.target as Element).closest('.add')) onOpen();
+  });
+  return row;
+}
+// ----- Fiche détaillée d'un article -----
+function showProduct(item: Interactable, category: Category, index: number) {
+  const products = category.products;
+  const product = products[index];
+  if (!product) return void showShop(item, category.slug);
+  const iconName = CATEGORY_ICONS[category.slug] ?? 'note';
+
+  // En-tête : retour à la liste
+  const back = h('button', { class: 'detail-back' }, icon('back', 22), h('span', {}, 'Retour à la liste'));
+  back.addEventListener('click', () => showShop(item, category.slug));
+
+  // Titre et prix
+  const titleBlock = h(
+    'div',
+    { class: 'detail-title' },
+    h('h2', {}, product.name),
+    h('p', { class: 'meta' }, category.name),
+    h(
+      'p',
+      { class: 'detail-prices' },
+      h('span', { class: 'price' }, product.price),
+    ),
+  );
+
+  // Barre de position dans le rayon (comme la progression d'un morceau)
+  const progress = h('div', { class: 'detail-progress', ariaHidden: 'true' });
+  progress.style.setProperty('--progress', `${((index + 1) / products.length) * 100}%`);
+
+  // Article précédent / suivant (en boucle), et bouton d'achat au centre
+  const skip = (delta: number, symbol: IconName, verb: string) => {
+    if (products.length < 2) return h('span', {}); // garde la mise en page
+    const target = (index + delta + products.length) % products.length;
+    const button = h('button', {
+      class: 'detail-skip',
+      ariaLabel: `${verb} : ${products[target].name}`,
+    }, icon(symbol, 28));
+    button.addEventListener('click', () => showProduct(item, category, target));
+    return button;
+  };
+  const buy = h('button', { class: 'detail-buy', ariaLabel: `Ajouter ${product.name} au panier` }, icon('bag', 30));
+  bindAddToCart(buy, product, iconName, 'bag', 30);
+  const controls = h('div', { class: 'detail-controls' }, skip(-1, 'previous', 'Article précédent'), buy, skip(1, 'next', 'Article suivant'));
+  const subheader = h('div', { class: 'detail-header' }, back);
+
+  openPanel({
+    ...shelfHead(item, category.slug, category.name, plural(products.length, 'article')),
+    subheader,
+    body: [
+      h('div', { class: 'detail-hero' },
+        h('div', { class: 'detail-art' }, cover(product, iconName, 'large')),
+        titleBlock,
+        progress,
+        controls,
+      ),
+      product.description ? h('div', { class: 'detail-description' }, ...paragraphs(product.description)) : null,
+    ],
+  });
 }
 
 function shopFooter(item: Interactable): HTMLElement | null {
@@ -286,15 +375,7 @@ function shopFooter(item: Interactable): HTMLElement | null {
 }
 
 async function showShop(item: Interactable, slug: string) {
-  const footer = shopFooter(item);
-  const iconName = CATEGORY_ICONS[slug] ?? 'note';
-  const head = (title: string, meta?: string) => ({
-    overline: 'Playlist merch',
-    title,
-    meta,
-    art: cover({ id: shopItems.indexOf(item) + 3, image: null }, iconName, 'large'),
-    footer,
-  });
+  const head = (title: string, meta?: string) => shelfHead(item, slug, title, meta);
   const title = item.label ?? slug;
   const version = openPanel({ ...head(title), body: [message('Chargement…')] });
   try {
@@ -305,7 +386,15 @@ async function showShop(item: Interactable, slug: string) {
       ...head(category?.name ?? title, count ? plural(count, 'article') : undefined),
       body:
         category && count
-          ? [h('ol', { class: 'tracks' }, ...category.products.map((p, i) => productRow(p, i, category)))]
+          ? [
+            h(
+              'ol',
+              { class: 'tracks' },
+              ...category.products.map((p, i) =>
+                productRow(p, i, category, () => showProduct(item, category, i)),
+              ),
+            ),
+          ]
           : [message('Rien à vendre ici pour le moment.')],
     });
   } catch {
@@ -466,9 +555,9 @@ function openLinked() {
 // Le bonhomme est un plus : s'il ne se charge pas, la chambre s'affiche sans lui.
 const characterModel = characterSettings.enabled
   ? loadCharacterModel().catch((error) => {
-      console.warn('[character] modèle non chargé', error);
-      return null;
-    })
+    console.warn('[character] modèle non chargé', error);
+    return null;
+  })
   : Promise.resolve(null);
 
 Promise.all([loadRoom(), characterModel])

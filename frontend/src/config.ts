@@ -124,5 +124,5 @@ export const ambiance = {
   /** Durée de cette animation, en secondes. */
   introDuration: 3,
   /** Nombre de poussières lumineuses autour de la chambre (0 pour les retirer). */
-  particles: 260,
+  particles: 0,
 };
