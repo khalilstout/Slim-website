@@ -177,8 +177,8 @@ export function createRoomView(
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.rotateSpeed = 0.6;
-  controls.minAzimuthAngle = HOME_AZIMUTH - 1;
-  controls.maxAzimuthAngle = HOME_AZIMUTH + 1;
+  controls.minAzimuthAngle = HOME_AZIMUTH - 0.86;
+  controls.maxAzimuthAngle = HOME_AZIMUTH + 0.86;
   controls.minPolarAngle = 0.75;
   controls.maxPolarAngle = 1.42;
 

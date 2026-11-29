@@ -219,7 +219,7 @@ function openPanel(content: PanelContent): number {
 
 function closePanel() {
   panelVersion++;
-  setExpanded(false);   // new
+  setExpanded(false); // Vue par défaut sur téléphone non étendue
   panel.hidden = true;
   app.classList.remove('panel-open');
   syncInset();
@@ -352,6 +352,7 @@ function showProduct(item: Interactable, category: Category, index: number) {
         progress,
         controls,
       ),
+      product.description_short ? h('div', { class: 'detail-description' }, ...paragraphs(product.description_short)) : null,
       product.description ? h('div', { class: 'detail-description' }, ...paragraphs(product.description)) : null,
     ],
   });

@@ -55,6 +55,8 @@ class SlimRoomApiModuleFrontController extends ModuleFrontController
                     'name' => $product['name'],
                     'price' => $this->formatPrice((float) $product['price']),
                     'image' => $this->imageUrl($product['link_rewrite'], $product['id_image']),
+                    'description_short' => strip_tags($product['description_short'] ?? ''),
+                    'description' =>strip_tags($product['description'] ?? ''),
                 ];
             }
             $result[] = [

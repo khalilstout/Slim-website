@@ -10,6 +10,7 @@ export interface Product {
   /** Prix déjà mis en forme (« 12,00 € »). */
   price: string;
   image: string | null;
+  description_short?: string;
   description?: string;
 }
 
