@@ -219,6 +219,7 @@ function openPanel(content: PanelContent): number {
 
 function closePanel() {
   panelVersion++;
+  setExpanded(false);   // new
   panel.hidden = true;
   app.classList.remove('panel-open');
   syncInset();
@@ -240,10 +241,13 @@ function shelfHead(item: Interactable, slug: string, title: string, meta?: strin
 /** Indique à la vue 3D la place que prend le panneau, pour qu'elle recentre la chambre à côté. */
 function syncInset() {
   if (panel.hidden) return view?.setInset(0, 0);
+  if (isPhone()) {
+    // Volet étendu : la chambre est cachée, on garde son cadrage actuel.
+    if (app.classList.contains('panel-expanded')) return;
+    return view?.setInset(0, sheetHeights().collapsed);
+  }
   const box = panel.getBoundingClientRect();
-  // Sur téléphone le panneau occupe toute la largeur, en bas ; sur ordinateur, une colonne à droite.
-  if (box.width >= window.innerWidth - 1) view?.setInset(0, window.innerHeight - box.top);
-  else view?.setInset(window.innerWidth - box.left, 0);
+  view?.setInset(window.innerWidth - box.left, 0);
 }
 
 const message = (text: string) => h('p', { class: 'muted' }, text);
@@ -578,3 +582,127 @@ Promise.all([loadRoom(), characterModel])
     loader.classList.add('done');
     openLinked();
   });
+
+// ----- Téléphone : le volet peut s'étendre en plein écran -----
+function isPhone() {
+  return window.matchMedia('(max-width: 760px)').matches;
+}
+
+function setExpanded(value: boolean) {
+  app.classList.toggle('panel-expanded', value);
+}
+
+// ----- Téléphone : volet extensible, qui suit le doigt -----
+const COLLAPSED_RATIO = 0.58; // même valeur que `height: 58dvh` dans le CSS
+
+function sheetHeights() {
+  const topbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar')) || 64;
+  return {
+    collapsed: window.innerHeight * COLLAPSED_RATIO,
+    expanded: window.innerHeight - topbar - 4, // même calcul que `.panel-expanded .panel`
+  };
+}
+
+function setupSheetGesture() {
+  const START = 6;      // px de mouvement avant de décider quel geste c'est
+  const FLICK = 0.35;   // px/ms : au-dessus, le sens du geste décide, pas la position
+  interface Gesture {
+    startX: number;
+    startY: number;
+    originY: number;       // point de départ du glissement (peut différer du toucher initial)
+    originHeight: number;
+    fromBody: boolean;
+    mode: 'pending' | 'drag' | 'scroll';
+    samples: { y: number; t: number }[];
+  }
+  let gesture: Gesture | null = null;
+  const body = () => panel.querySelector<HTMLElement>('.panel-body');
+
+  panel.addEventListener(
+    'touchstart',
+    (event) => {
+      if (!isPhone() || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      gesture = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        originY: touch.clientY,
+        originHeight: panel.getBoundingClientRect().height,
+        fromBody: body()?.contains(event.target as Node) ?? false,
+        mode: 'pending',
+        samples: [{ y: touch.clientY, t: event.timeStamp }],
+      };
+    },
+    { passive: true },
+  );
+
+  panel.addEventListener(
+    'touchmove',
+    (event) => {
+      if (!gesture) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - gesture.startX;
+      const dy = touch.clientY - gesture.startY;
+
+      if (gesture.mode === 'pending') {
+        if (Math.hypot(dx, dy) < START) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          gesture.mode = 'scroll'; // geste horizontal : on n'y touche pas
+          return;
+        }
+        const expanded = app.classList.contains('panel-expanded');
+        const atTop = !gesture.fromBody || (body()?.scrollTop ?? 0) <= 0;
+        // Réduit : tout geste vertical déplace le volet.
+        // Étendu : seulement un geste vers le bas quand le contenu est tout en haut ; sinon on défile.
+        const drag = expanded ? dy > 0 && atTop : true;
+        gesture.mode = drag ? 'drag' : 'scroll';
+        if (!drag) return;
+        // On repart d'ici pour que le volet ne fasse pas de saut.
+        gesture.originY = touch.clientY;
+        gesture.originHeight = panel.getBoundingClientRect().height;
+        panel.style.transition = 'none';
+      }
+      if (gesture.mode !== 'drag') return;
+
+      event.preventDefault(); // empêche le défilement natif pendant le glissement
+      const { collapsed, expanded } = sheetHeights();
+      const height = gesture.originHeight - (touch.clientY - gesture.originY);
+      panel.style.height = `${Math.min(expanded, Math.max(collapsed, height))}px`;
+
+      gesture.samples.push({ y: touch.clientY, t: event.timeStamp });
+      const recent = event.timeStamp - 100; // la vitesse se mesure sur les 100 dernières ms
+      gesture.samples = gesture.samples.filter((sample) => sample.t >= recent);
+    },
+    { passive: false },
+  );
+
+  const finish = () => {
+    const done = gesture;
+    gesture = null;
+    if (!done || done.mode !== 'drag') return;
+    const { collapsed, expanded } = sheetHeights();
+    const current = panel.getBoundingClientRect().height;
+    const first = done.samples[0];
+    const last = done.samples[done.samples.length - 1];
+    const velocity = last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0; // négatif = vers le haut
+    const expand = Math.abs(velocity) > FLICK ? velocity < 0 : current > (collapsed + expanded) / 2;
+    // On rend la main au CSS : la classe fixe la hauteur finale, et la transition anime le reste.
+    panel.style.transition = '';
+    panel.style.height = '';
+    setExpanded(expand);
+    syncInset();
+  };
+  panel.addEventListener('touchend', finish, { passive: true });
+  panel.addEventListener('touchcancel', finish, { passive: true });
+
+  // Un appui sur la poignée bascule aussi l'état.
+  panel.addEventListener('click', (event) => {
+    if (!isPhone()) return;
+    if (event.clientY - panel.getBoundingClientRect().top < 24) {
+      setExpanded(!app.classList.contains('panel-expanded'));
+      syncInset();
+    }
+  });
+}
+
+setupSheetGesture();

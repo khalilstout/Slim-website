@@ -276,7 +276,7 @@ a:focus-visible,
   padding: 2px 15px 7px 11px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: rgba(37, 9, 231, 0.12);
+  background: rgba(49, 33, 123, 0.26);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   font-family: 'BloomsHand';
@@ -330,7 +330,6 @@ a:focus-visible,
   padding: 6px 12px 6px 10px;
   max-width: calc(100% - 32px);
   border-radius: 999px;
-  border: 2px solid var(--accent);
   background: rgb(0 0 0 / 0.45);
   color: var(--muted);
   font-size: 13px;
@@ -1080,5 +1079,52 @@ a:focus-visible,
     width: min(100%, 220px);
     margin-inline: auto;
     display: grid;
+  }
+
+  /* ----- Volet extensible (téléphone) ----- */
+  .panel {
+    transition: height 0.3s ease;
+  }
+
+  /* Poignée en haut du volet */
+  .panel::before {
+    content: '';
+    flex: none;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.3);
+  }
+
+  /* Volet réduit : pas de défilement, un geste vers le haut l'étend. */
+  .panel-body {
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* Volet étendu : presque plein écran (la barre du haut, avec le panier, reste accessible). */
+  .panel-expanded .panel {
+    height: calc(100dvh - var(--topbar) - 4px);
+  }
+
+  .panel-expanded .panel-body {
+    overflow-y: auto;
+  }
+
+  /* La notification se pose au-dessus du pied de page. */
+  .panel-expanded .toast {
+    bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px);
+  }
+
+  /* L'en-tête ne défile pas : tout geste dessus doit pouvoir déplacer le volet. */
+  .panel-head {
+    touch-action: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
   }
 }
