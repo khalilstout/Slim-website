@@ -11,7 +11,7 @@ chaque push sur `main` ; tout peut aussi se lancer en local avec Docker.
 | Lint et types | Fautes de code, règles de sécurité de base (`eval` interdit…), cohérence des types. | `frontend/eslint.config.js`, `frontend/tsconfig.json` | secondes |
 | Tests unitaires | Les zones cliquables, la cohérence de `config.ts`, le panier de démo, les requêtes envoyées à PrestaShop. | `frontend/tests/unit/` | secondes |
 | Tests navigateur | Le site compilé, dans de vrais navigateurs : affichage 3D, rayons, panier, menu, liens directs, téléphone. | `frontend/tests/e2e/` | ~1 min |
-| Test d'intégration | Une vraie boutique PrestaShop : page d'accueil, en-têtes de sécurité, API, parcours panier. | `tests/integration/smoke.py` | ~10 min (installation comprise) |
+| Test d'intégration | Une vraie boutique PrestaShop : page d'accueil, en-têtes de sécurité, API, parcours panier, pages d'erreur 404. | `tests/integration/smoke.py` | ~10 min (installation comprise) |
 
 ## Lancer en local
 
@@ -60,8 +60,9 @@ matrice du job `e2e` de `.github/workflows/ci.yml`.
 - `prestashop.spec.ts` : le mode PrestaShop **sans PrestaShop**. La page reçoit
   la configuration qu'écrirait le module et une fausse API. Sert surtout à
   vérifier qu'un nom de produit piégé (`<img onerror=…>`) s'affiche comme du
-  texte et n'exécute rien, et que les pannes de la boutique donnent un message
-  lisible.
+  texte et n'exécute rien, qu'une description piégée garde son gras sans rien
+  exécuter, que la page d'erreur 404 ouvre « Page introuvable », et que les
+  pannes de la boutique donnent un message lisible.
 
 Sur une machine sans carte graphique, Firefox peut refuser la 3D. Le site doit
 alors rester utilisable par le menu : dans ce cas, et pour Firefox seulement,
@@ -151,6 +152,7 @@ workflow.
 | Mesure | Où |
 | --- | --- |
 | Les textes venant de la boutique sont insérés comme du texte, jamais comme du HTML. | `h()` dans `frontend/src/main.ts` |
+| Seule exception, le récapitulatif et la description d'un produit : leur HTML est lu sans rien exécuter et recopié en ne gardant que quelques balises de mise en forme, sans attribut. PrestaShop les passe aussi à HTMLPurifier à l'enregistrement. | `frontend/src/richtext.ts`, testé par `tests/unit/richtext.test.ts` et `prestashop.spec.ts` |
 | Politique de sécurité de contenu : aucun script en ligne, rien d'extérieur sauf les vidéos YouTube (sans cookies de suivi). | En-têtes dans `prestashop/modules/slimroom/slimroom.php` |
 | En-têtes `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`. | Idem |
 | La configuration passe à la page par un attribut, pas par un script en ligne. | `room.tpl`, `readPrestaConfig` dans `shop.ts` |

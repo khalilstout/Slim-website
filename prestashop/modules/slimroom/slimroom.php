@@ -14,7 +14,7 @@ class SlimRoom extends Module
     {
         $this->name = 'slimroom';
         $this->tab = 'front_office_features';
-        $this->version = '0.1.0';
+        $this->version = '0.2.0';
         $this->author = 'Slim';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
@@ -29,6 +29,7 @@ class SlimRoom extends Module
     {
         return parent::install()
             && $this->registerHook('actionFrontControllerInitAfter')
+            && $this->registerHook('actionOutputHTMLBefore')
             && $this->installDemoCatalog();
     }
 
@@ -41,12 +42,40 @@ class SlimRoom extends Module
         if (!$controller instanceof IndexController || Tools::getValue('ajax')) {
             return;
         }
+        echo $this->renderRoom(false);
+        exit;
+    }
 
+    /**
+     * Pages d'erreur 404 : juste avant l'envoi, la page du thème est remplacée par
+     * la chambre, avec un panneau « page introuvable ». Le dernier moment est le
+     * seul qui voit toutes les 404 : adresse inconnue, mais aussi produit, catégorie
+     * ou page CMS inexistants, que PrestaShop ne décide qu'après le chargement.
+     */
+    public function hookActionOutputHTMLBefore(array $params)
+    {
+        if (http_response_code() !== 404 || Tools::getValue('ajax') || !isset($params['html'])) {
+            return;
+        }
+        $params['html'] = $this->renderRoom(true);
+    }
+
+    /**
+     * Prépare la page de la chambre (room.tpl) et ses en-têtes HTTP.
+     *
+     * @param bool $notFound page d'erreur : code HTTP 404 et panneau « page introuvable »
+     *
+     * @return string le HTML de la page
+     */
+    private function renderRoom($notFound)
+    {
         $dist = $this->getLocalPath() . 'views/dist/assets/';
         $link = $this->context->link;
         $this->context->smarty->assign([
             'slimroom_lang' => $this->context->language->iso_code,
             'slimroom_shop_name' => Configuration::get('PS_SHOP_NAME'),
+            // Page d'erreur : adresse de l'accueil, que le front remet dans la barre d'adresse.
+            'slimroom_not_found' => $notFound ? $link->getPageLink('index') : '',
             'slimroom_assets' => $this->getPathUri() . 'views/dist/assets/',
             // Change à chaque nouveau build : évite de servir un vieux JS depuis le cache.
             'slimroom_version' => file_exists($dist . 'room.js') ? filemtime($dist . 'room.js') : $this->version,
@@ -58,6 +87,10 @@ class SlimRoom extends Module
             ]),
         ]);
 
+        if ($notFound) {
+            // Le code 404 est déjà posé par PrestaShop ; on demande seulement aux moteurs de ne pas indexer.
+            header('X-Robots-Tag: noindex');
+        }
         header('Content-Type: text/html; charset=utf-8');
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -87,8 +120,7 @@ class SlimRoom extends Module
         $smarty->setCompileCheck($compileCheck);
         // En mode développement, PrestaShop entoure les templates de commentaires ;
         // placés avant le doctype, ils feraient passer le navigateur en mode « quirks ».
-        echo trim(preg_replace('/<!-- (begin|end) \S+ -->/', '', $html));
-        exit;
+        return trim(preg_replace('/<!-- (begin|end) \S+ -->/', '', $html));
     }
 
     /**

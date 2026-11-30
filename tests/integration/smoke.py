@@ -25,9 +25,9 @@ opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.coo
 checks = 0
 
 
-def request(url, data=None):
+def request(url, data=None, accept="application/json"):
     body = urllib.parse.urlencode(data).encode() if data else None
-    req = urllib.request.Request(url, data=body, headers={"Accept": "application/json"})
+    req = urllib.request.Request(url, data=body, headers={"Accept": accept})
     try:
         with opener.open(req, timeout=60) as response:
             return response.status, response.headers, response.read().decode("utf-8", "replace")
@@ -97,7 +97,8 @@ for slug in ("cds", "vetements", "posters"):
     check(slug in by_slug, f"catégorie « {slug} » présente (attendue par config.ts)")
 check(len(by_slug["cds"]["products"]) > 0, "la catégorie CDs contient des produits")
 product = by_slug["cds"]["products"][0]
-check({"id", "attributeId", "name", "price", "image"} <= set(product), "un produit a tous ses champs")
+check({"id", "attributeId", "name", "price", "image", "description_short", "description"} <= set(product),
+      "un produit a tous ses champs")
 check(data["cart"]["count"] == 0, "le panier d'un nouveau visiteur est vide")
 
 
@@ -141,5 +142,20 @@ check(cart()["count"] == 0, "écrire sur l'API ne modifie pas le panier")
 # ----- Le reste de la boutique n'est pas remplacé -----
 status, _, body = request(state["checkoutUrl"])
 check(status == 200 and "data-slimroom" not in body, "la page panier reste celle de PrestaShop")
+
+# ----- Pages d'erreur : la chambre, avec le code 404 -----
+for label, path in (
+    ("adresse inconnue", "/cette-page-n-existe-pas"),
+    ("produit inexistant", "/index.php?controller=product&id_product=999999"),
+    ("catégorie inexistante", "/index.php?controller=category&id_category=999999"),
+):
+    status, headers, body = request(BASE + path, accept="text/html")  # comme un navigateur
+    check(status == 404, f"{label} : code 404")
+    check(body.lstrip().lower().startswith("<!doctype html>") and "data-not-found=" in body,
+          f"{label} : la chambre s'affiche avec le panneau « page introuvable »")
+    check("default-src 'self'" in headers.get("Content-Security-Policy", ""), f"{label} : même politique de sécurité")
+    check("noindex" in headers.get("X-Robots-Tag", ""), f"{label} : pas d'indexation")
+status, _, body = request(BASE + "/index.php?controller=product&id_product=" + str(product["id"]), accept="text/html")
+check(status == 200 and "data-not-found" not in body, "un produit existant garde sa page PrestaShop")
 
 print(f"\n{checks} vérifications réussies sur {BASE}")

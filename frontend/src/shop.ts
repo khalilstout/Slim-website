@@ -10,7 +10,9 @@ export interface Product {
   /** Prix déjà mis en forme (« 12,00 € »). */
   price: string;
   image: string | null;
+  /** Récapitulatif du back-office (HTML, filtré à l'affichage par richtext.ts). */
   description_short?: string;
+  /** Description du back-office (HTML, filtré à l'affichage par richtext.ts). */
   description?: string;
 }
 

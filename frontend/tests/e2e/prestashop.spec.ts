@@ -4,7 +4,16 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 const HOSTILE_NAME = '<img src=x onerror="window.__pwned=1">Vinyle';
-const product = { id: 20, attributeId: 0, name: HOSTILE_NAME, price: '12,00 €', image: 'x" onerror="window.__pwned=1' };
+const product = {
+  id: 20,
+  attributeId: 0,
+  name: HOSTILE_NAME,
+  price: '12,00 €',
+  image: 'x" onerror="window.__pwned=1',
+  // Textes du back-office : de la mise en forme à garder, et du code à ne jamais exécuter.
+  description_short: '<p>Édition <strong>limitée</strong></p><img src=x onerror="window.__pwned=1">',
+  description: '<script>window.__pwned=1</script><p onclick="window.__pwned=1">Vinyle <em>180 g</em></p><a href="javascript:window.__pwned=1">lien</a>',
+};
 const categories = [{ slug: 'cds', name: '<script>window.__pwned=1</script>CDs', products: [product] }];
 
 interface Fake {
@@ -12,7 +21,7 @@ interface Fake {
   posts: Record<string, string>[];
 }
 
-async function mockShop(page: Page, options: { failAdd?: boolean } = {}): Promise<Fake> {
+async function mockShop(page: Page, options: { failAdd?: boolean; notFound?: boolean } = {}): Promise<Fake> {
   const fake: Fake = { quantity: 0, posts: [] };
   const cart = () => ({
     count: fake.quantity,
@@ -31,7 +40,7 @@ async function mockShop(page: Page, options: { failAdd?: boolean } = {}): Promis
     const config = JSON.stringify({ apiUrl: '/fake-api', cartUrl: '/fake-cart', token: 'jeton-de-test' });
     const html = (await response.text()).replace(
       '<div id="app">',
-      `<div id="app" data-slimroom="${config.replace(/"/g, '&quot;')}">`,
+      `<div id="app" data-slimroom="${config.replace(/"/g, '&quot;')}"${options.notFound ? ' data-not-found="/"' : ''}>`,
     );
     await route.fulfill({ response, body: html });
   });
@@ -77,6 +86,33 @@ test('les textes de la boutique s’affichent tels quels, sans s’exécuter', a
   await expect(panel.getByRole('link', { name: 'Commander' })).toHaveAttribute('href', '/commande');
 
   expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
+});
+
+test('les descriptions gardent leur mise en forme, sans rien d’exécutable', async ({ page }) => {
+  await mockShop(page);
+  await open(page, './#cd-stack');
+  const panel = page.locator('.panel');
+  await panel.locator('.track-text').click();
+
+  const texts = panel.locator('.detail-description');
+  await expect(texts.first().locator('strong')).toHaveText('limitée');
+  await expect(texts.last().locator('em')).toHaveText('180 g');
+  await expect(texts.last()).toContainText('lien');
+  await expect(panel.locator('.detail-description :is(img, script, a, [onclick])')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
+});
+
+test('page d’erreur : la chambre s’affiche avec « page introuvable »', async ({ page }) => {
+  await mockShop(page, { notFound: true });
+  await open(page, './?page=inconnue');
+  const panel = page.locator('.panel');
+  await expect(panel.locator('h2')).toHaveText('Page introuvable');
+  // L'adresse d'erreur reste affichée tant que le panneau est ouvert…
+  expect(new URL(page.url()).search).toBe('?page=inconnue');
+  await panel.getByRole('button', { name: 'Explorer la chambre' }).click();
+  await expect(panel).toBeHidden();
+  // … puis la barre d'adresse revient à l'accueil.
+  expect(new URL(page.url()).search).toBe('');
 });
 
 test('les quantités passent par le panier natif', async ({ page }) => {

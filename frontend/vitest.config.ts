@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // La 3D et l'interface sont couvertes par les tests de bout en bout (tests/e2e).
-      include: ['src/shop.ts', 'src/zones.ts', 'src/config.ts'],
+      include: ['src/shop.ts', 'src/zones.ts', 'src/config.ts', 'src/richtext.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 85, functions: 85, branches: 75 },
     },

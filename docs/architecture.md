@@ -96,7 +96,8 @@ utilisable : le menu ouvre les mêmes panneaux.
 
 | Fichier | Rôle |
 | --- | --- |
-| `slimroom.php` | Déclaration du module. À l'installation : s'accroche à `actionFrontControllerInitAfter` et crée le catalogue de démonstration. Sur la page d'accueil, ce hook affiche `room.tpl` à la place du thème, avec ses en-têtes de sécurité. |
+| `slimroom.php` | Déclaration du module. À l'installation : s'accroche à deux événements et crée le catalogue de démonstration. `actionFrontControllerInitAfter` : sur la page d'accueil, affiche `room.tpl` à la place du thème, avec ses en-têtes de sécurité. `actionOutputHTMLBefore` : juste avant l'envoi d'une page en erreur 404, la remplace par la même chambre, avec l'attribut `data-not-found` (le front ouvre alors le panneau « Page introuvable »). |
+| `upgrade/` | Scripts de mise à jour du module sur une boutique où il est déjà installé (enregistrement des nouveaux hooks). |
 | `views/templates/front/room.tpl` | La page HTML de la chambre. Transmet au front, dans l'attribut `data-slimroom`, l'adresse de l'API, celle du panier et le jeton de sécurité. |
 | `controllers/front/api.php` | L'API JSON, en lecture seule. |
 | `views/dist/` | Le front compilé (généré, jamais commité). |
@@ -112,7 +113,10 @@ utilisable : le menu ouvre les mêmes panneaux.
       "slug": "cds",
       "name": "CDs",
       "products": [
-        { "id": 20, "attributeId": 0, "name": "J'rentre dedans", "price": "12,00 €", "image": null }
+        {
+          "id": 20, "attributeId": 0, "name": "J'rentre dedans", "price": "12,00 €", "image": null,
+          "description_short": "<p>Édition <strong>limitée</strong></p>", "description": "<p>…</p>"
+        }
       ]
     }
   ],
@@ -129,6 +133,10 @@ utilisable : le menu ouvre les mêmes panneaux.
   }
 }
 ```
+
+`description_short` (récapitulatif) et `description` sont le HTML enregistré
+dans le back-office. Le front ne l'insère jamais tel quel : il n'en garde que
+la mise en forme simple (`frontend/src/richtext.ts`).
 
 `detail` est la déclinaison choisie (« Taille : M »), vide pour un produit
 simple. `image` est l'adresse de la photo, ou `null`.

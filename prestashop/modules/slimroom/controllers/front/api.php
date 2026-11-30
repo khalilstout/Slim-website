@@ -55,8 +55,10 @@ class SlimRoomApiModuleFrontController extends ModuleFrontController
                     'name' => $product['name'],
                     'price' => $this->formatPrice((float) $product['price']),
                     'image' => $this->imageUrl($product['link_rewrite'], $product['id_image']),
-                    'description_short' => strip_tags($product['description_short'] ?? ''),
-                    'description' =>strip_tags($product['description'] ?? ''),
+                    // HTML tel qu'enregistré (PrestaShop le passe à HTMLPurifier à l'enregistrement) ;
+                    // le front ne garde que la mise en forme simple (frontend/src/richtext.ts).
+                    'description_short' => (string) ($product['description_short'] ?? ''),
+                    'description' => (string) ($product['description'] ?? ''),
                 ];
             }
             $result[] = [

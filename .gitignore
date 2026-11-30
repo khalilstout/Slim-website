@@ -11,3 +11,6 @@ test-results/
 # Sources Blender et exports bruts : trop lourds pour git (voir docs/guide-modifications.md)
 Ressources/*.zip
 Ressources/*.glb
+
+# Généré par PrestaShop à la lecture du module
+prestashop/modules/slimroom/config*.xml

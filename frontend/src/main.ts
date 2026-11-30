@@ -6,6 +6,7 @@
 import './style.css';
 import { loadCharacterModel } from './character';
 import { character as characterSettings, interactables, type Interactable } from './config';
+import { isBlank, richText } from './richtext';
 import { loadRoom } from './room';
 import { createShop, type Cart, type CartItem, type Category, type Product } from './shop';
 import { createRoomView, type RoomView } from './view';
@@ -218,6 +219,7 @@ function openPanel(content: PanelContent): number {
 }
 
 function closePanel() {
+  leaveNotFound();
   panelVersion++;
   setExpanded(false); // Vue par défaut sur téléphone non étendue
   panel.hidden = true;
@@ -352,8 +354,9 @@ function showProduct(item: Interactable, category: Category, index: number) {
         progress,
         controls,
       ),
-      product.description_short ? h('div', { class: 'detail-description' }, ...paragraphs(product.description_short)) : null,
-      product.description ? h('div', { class: 'detail-description' }, ...paragraphs(product.description)) : null,
+      // Textes du back-office : mise en forme simple gardée, tout le reste filtré (richtext.ts).
+      isBlank(product.description_short) ? null : h('div', { class: 'detail-description' }, richText(product.description_short ?? '')),
+      isBlank(product.description) ? null : h('div', { class: 'detail-description' }, richText(product.description ?? '')),
     ],
   });
 }
@@ -416,6 +419,7 @@ function paragraphs(text: string): HTMLElement[] {
 function select(id: string) {
   const item = interactables.find((i) => i.id === id);
   if (!item) return;
+  leaveNotFound();
   view?.focus(id);
   const action = item.action;
   // Un objet avec bulle est une rubrique ; sans bulle, c'est un secret à trouver.
@@ -514,6 +518,7 @@ function renderCart(cart: Cart) {
 }
 
 async function showCart() {
+  leaveNotFound();
   view?.focus(null);
   setSection('cart');
   toast.classList.remove('visible');
@@ -546,6 +551,37 @@ setSection('home');
 shop.getCart().then(updateBadge, () => undefined);
 
 /** Lien direct : https://…/#cd-stack ouvre le panneau des CDs, #panier ouvre le panier. */
+// ----- Page d'erreur 404 -----
+// Sur une adresse inconnue, PrestaShop affiche la chambre avec data-not-found
+// (l'adresse de l'accueil) : on ouvre un panneau « page introuvable ».
+let notFoundHome = app.dataset.notFound ?? null;
+
+function showNotFound() {
+  const explore = h('button', { class: 'pill primary' }, 'Explorer la chambre');
+  explore.addEventListener('click', closePanel);
+  openPanel({
+    overline: 'Erreur 404',
+    title: 'Page introuvable',
+    art: h('span', { class: 'cover large plain' }, icon('spark', 22)),
+    body: [
+      message("Cette page n'existe pas, ou plus. Tout le reste est dans la chambre : clique sur les objets pour explorer."),
+      explore,
+    ],
+  });
+}
+
+/** En quittant la page d'erreur, la barre d'adresse revient à l'accueil. */
+function leaveNotFound() {
+  if (notFoundHome === null) return;
+  try {
+    const home = new URL(notFoundHome, location.href);
+    if (home.origin === location.origin) history.replaceState(null, '', home.pathname + home.search + location.hash);
+  } catch {
+    // adresse illisible : on laisse la barre d'adresse telle quelle
+  }
+  notFoundHome = null;
+}
+
 function openLinked() {
   let linked: string;
   try {
@@ -581,7 +617,8 @@ Promise.all([loadRoom(), characterModel])
   })
   .finally(() => {
     loader.classList.add('done');
-    openLinked();
+    if (notFoundHome !== null) showNotFound();
+    else openLinked();
   });
 
 // ----- Téléphone : le volet peut s'étendre en plein écran -----

@@ -129,6 +129,51 @@ la démo ressemble à la boutique :
 | `demoCatalog` dans `frontend/src/shop.ts` | La démo GitHub Pages et le front seul (port 5173). |
 | `installDemoCatalog()` dans `prestashop/modules/slimroom/slimroom.php` | Les catégories et produits créés à l'installation du module, pour avoir une boutique utilisable tout de suite. Ne s'exécute qu'à l'installation ; une catégorie déjà existante du même nom n'est pas recréée. |
 
+### Récapitulatif et description d'un produit
+
+Les champs « Récapitulatif » et « Description » de la fiche produit s'affichent
+sous le lecteur, dans le détail d'un article. La mise en forme simple de
+l'éditeur passe : paragraphes, **gras**, *italique*, souligné, listes,
+retours à la ligne et liens web (ouverts dans un nouvel onglet). Tout le reste
+est retiré à l'affichage : titres, couleurs, tailles, images, vidéos, tableaux
+(leur texte reste, sans la mise en forme).
+
+Ce filtre est `frontend/src/richtext.ts`. Le HTML de PrestaShop n'est jamais
+inséré tel quel : il est lu sans rien exécuter, puis recopié balise par balise
+en ne gardant que celles de la liste `ALLOWED`, sans aucun attribut (ni
+`onclick`, ni `style`…). Même un compte du back-office piraté ne peut donc pas
+faire exécuter de code aux visiteurs. Pour autoriser une balise de plus, par
+exemple les titres `h3` : l'ajouter à `ALLOWED` et lancer les tests
+(`tests/unit/richtext.test.ts`). Une balise qui peut exécuter ou charger
+quelque chose (`script`, `img`, `iframe`, `svg`, `style`…) ne doit pas y entrer.
+
+En plus, PrestaShop nettoie lui-même ces champs à l'enregistrement : réglage
+« Utiliser la bibliothèque HTMLPurifier » (Paramètres de la boutique →
+Général), activé par défaut. À laisser activé.
+
+### Page d'erreur 404
+
+Une adresse inconnue, un produit ou une catégorie supprimés : au lieu de la
+page d'erreur du thème PrestaShop, la chambre s'affiche avec un panneau
+« Page introuvable » et un bouton « Explorer la chambre ». La réponse garde le
+code 404 et demande aux moteurs de recherche de ne pas l'indexer.
+
+| Élément | Où |
+| --- | --- |
+| Textes et bouton du panneau | `showNotFound` dans `frontend/src/main.ts` |
+| Quand la chambre remplace la page d'erreur | `hookActionOutputHTMLBefore` dans `slimroom.php` |
+
+Sur une boutique où le module était déjà installé avant cette page (version
+0.1.0), il faut le mettre à jour une fois pour qu'il s'accroche au bon
+événement :
+
+```sh
+docker compose exec -u www-data prestashop php bin/console prestashop:module upgrade slimroom
+```
+
+Ou `docker compose down -v` puis `docker compose up --build` pour repartir
+d'une installation neuve (efface la base locale).
+
 ## 3. Textes, menu et nom affiché
 
 Tout est dans `frontend/src/main.ts`, sauf mention contraire.
@@ -428,8 +473,11 @@ PrestaShop (fonction `change` dans `shop.ts`). L'API du module ne fait que
 lire.
 
 Si le module doit réagir à un nouvel événement PrestaShop (un « hook »), il
-faut l'enregistrer dans `install()` de `slimroom.php` puis réinstaller le
-module :
+faut l'enregistrer dans `install()` de `slimroom.php`. Pour les boutiques déjà
+installées : augmenter `$this->version` et ajouter un fichier
+`upgrade/upgrade-<version>.php` qui enregistre le hook (modèle :
+`upgrade/upgrade-0.2.0.php`), puis lancer `prestashop:module upgrade slimroom`.
+En local, on peut aussi simplement réinstaller le module :
 
 ```sh
 docker compose exec -u www-data prestashop php bin/console prestashop:module reset slimroom
