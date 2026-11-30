@@ -115,6 +115,12 @@ jobs:
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -color
       - name: docker compose (fichier valide)
         run: docker compose config --quiet
+      - name: Aucun fichier .env dans le dépôt (les secrets restent sur le serveur)
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "Fichier .env commité : le retirer (git rm --cached) et changer les secrets qu'il contient."
+            exit 1
+          fi
 
   integration:
     name: Intégration · vraie boutique PrestaShop
@@ -128,6 +134,8 @@ jobs:
         run: docker compose up -d --build
       - name: Page d'accueil, en-têtes de sécurité, API, parcours panier
         run: python3 tests/integration/smoke.py http://localhost:8080 1200
+      - name: Sécurité (les attaques classiques, rejouées ; voir docs/securite.md)
+        run: python3 tests/integration/security.py http://localhost:8080
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 200

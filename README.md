@@ -12,6 +12,7 @@ PrestaShop 9.
 | [docs/guide-modifications.md](docs/guide-modifications.md) | « Je veux changer X » : quel fichier ouvrir et quoi y modifier. **À lire en premier.** |
 | [docs/architecture.md](docs/architecture.md) | Comment les morceaux s'emboîtent : front, module PrestaShop, API, Docker. |
 | [docs/tests-et-ci.md](docs/tests-et-ci.md) | Les tests, la CI GitHub Actions, les contrôles de sécurité, et quoi faire quand un job est rouge. |
+| [docs/securite.md](docs/securite.md) | Les attaques classiques contre une boutique, ce qui nous en protège, comment c'est vérifié, et la liste à cocher avant la mise en ligne. |
 | [docs/deploiement.md](docs/deploiement.md) | Démo publique GitHub Pages, et ce qu'il reste à faire pour le cloud. |
 
 Démo en ligne (produits fictifs, sans paiement) : https://khalilstout.github.io/Slim-website/

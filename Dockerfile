@@ -15,6 +15,11 @@ FROM prestashop/prestashop:9.2.1-apache
 # hadolint ignore=SC2016
 RUN sed -i 's|rm -r /var/www/html/\$PS_FOLDER_INSTALL/|rm -rf /var/www/html/$PS_FOLDER_INSTALL/|' /tmp/docker_run.sh \
     && grep -q 'rm -rf /var/www/html/\$PS_FOLDER_INSTALL/' /tmp/docker_run.sh
+# Le serveur ne dit pas quelles versions d'Apache et de PHP il utilise : un
+# attaquant ne peut pas viser directement les failles connues d'une version.
+RUN printf 'ServerTokens Prod\nServerSignature Off\n' > /etc/apache2/conf-available/zz-securite.conf \
+    && a2enconf zz-securite \
+    && printf 'expose_php = Off\n' > "$PHP_INI_DIR/conf.d/zz-securite.ini"
 COPY --chown=www-data:www-data prestashop/modules/slimroom /var/www/html/modules/slimroom
 COPY --chown=www-data:www-data --from=frontend /app/dist /var/www/html/modules/slimroom/views/dist
 COPY --chmod=755 prestashop/post-install /tmp/post-install-scripts

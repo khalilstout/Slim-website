@@ -12,6 +12,7 @@ chaque push sur `main` ; tout peut aussi se lancer en local avec Docker.
 | Tests unitaires | Les zones cliquables, la cohérence de `config.ts`, le panier de démo, les requêtes envoyées à PrestaShop. | `frontend/tests/unit/` | secondes |
 | Tests navigateur | Le site compilé, dans de vrais navigateurs : affichage 3D, rayons, panier, menu, liens directs, téléphone. | `frontend/tests/e2e/` | ~1 min |
 | Test d'intégration | Une vraie boutique PrestaShop : page d'accueil, en-têtes de sécurité, API, parcours panier, pages d'erreur 404. | `tests/integration/smoke.py` | ~10 min (installation comprise) |
+| Tests de sécurité | Les attaques classiques (prix modifié, commande d'un autre, faux paiement, fichier PHP envoyé, injection SQL…) rejouées sur la vraie boutique. Détail : [securite.md](securite.md). | `tests/integration/security.py` | ~30 s |
 
 ## Lancer en local
 
@@ -44,6 +45,7 @@ Test d'intégration, contre la boutique locale :
 ```sh
 docker compose up -d --build
 python3 tests/integration/smoke.py            # attend que la boutique réponde
+python3 tests/integration/security.py         # rejoue les attaques classiques (docs/securite.md)
 ```
 
 ## Ce que couvrent les tests navigateur
@@ -90,7 +92,7 @@ Trois workflows dans `.github/workflows/`.
 | Navigateur | Les tests `e2e`, un job par configuration (5 en parallèle). En cas d'échec, captures d'écran et traces sont jointes au run (« Artifacts »). |
 | PHP | Syntaxe du module sur PHP 8.1 à 8.5. |
 | Dockerfile et workflows | `hadolint` (Dockerfile), `actionlint` (workflows), validité de `docker-compose.yml`. |
-| Intégration | Construit l'image, démarre MySQL + PrestaShop, lance `smoke.py`. |
+| Intégration | Construit l'image, démarre MySQL + PrestaShop, lance `smoke.py` puis `security.py`. |
 
 ### `security.yml` — pull requests, `main`, et chaque lundi
 

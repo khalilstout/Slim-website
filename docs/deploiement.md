@@ -60,6 +60,9 @@ Ce qu'il restera à écrire :
 8. Ajouter l'adresse de production au test d'intégration
    (`python3 tests/integration/smoke.py https://…`) : il ne crée ni compte ni
    commande, seulement un panier de visiteur anonyme qu'il vide.
+9. Lancer `python3 tests/integration/security.py https://…` et cocher la liste
+   « Avant la mise en ligne » de [securite.md](securite.md) (mots de passe,
+   limitation des tentatives de connexion, paiement, codes promo, sauvegardes).
 
 Variables d'environnement lues par l'image (voir `docker-compose.yml` pour un
 exemple complet) : `DB_SERVER`, `DB_USER`, `DB_PASSWD`, `DB_NAME`, `PS_DOMAIN`,

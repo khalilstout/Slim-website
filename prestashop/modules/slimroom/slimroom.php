@@ -38,6 +38,9 @@ class SlimRoom extends Module
      */
     public function hookActionFrontControllerInitAfter(array $params)
     {
+        // Toutes les pages de la boutique (produit, panier, commande…) reçoivent
+        // les en-têtes de sécurité de base, pas seulement la chambre.
+        $this->sendSecurityHeaders();
         $controller = $params['controller'] ?? null;
         if (!$controller instanceof IndexController || Tools::getValue('ajax')) {
             return;
@@ -92,10 +95,7 @@ class SlimRoom extends Module
             header('X-Robots-Tag: noindex');
         }
         header('Content-Type: text/html; charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-        header('Referrer-Policy: strict-origin-when-cross-origin');
-        header('X-Frame-Options: SAMEORIGIN');
-        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        $this->sendSecurityHeaders();
         // Politique de sécurité de la page : rien ne se charge hors du site, sauf
         // les vidéos YouTube des easter eggs. À compléter si on ajoute un service externe.
         header('Content-Security-Policy: ' . implode('; ', [
@@ -121,6 +121,26 @@ class SlimRoom extends Module
         // En mode développement, PrestaShop entoure les templates de commentaires ;
         // placés avant le doctype, ils feraient passer le navigateur en mode « quirks ».
         return trim(preg_replace('/<!-- (begin|end) \S+ -->/', '', $html));
+    }
+
+    /**
+     * En-têtes de sécurité valables pour toute page : le navigateur ne devine pas
+     * le type des fichiers, la boutique ne peut pas être affichée dans le cadre d'un
+     * autre site (vol de clics), l'adresse complète n'est pas transmise aux autres
+     * sites, et caméra, micro et position sont refusés. En HTTPS, le navigateur
+     * retient en plus de ne plus jamais passer par HTTP (HSTS).
+     * La politique de sécurité de contenu, plus stricte, n'est envoyée que sur les
+     * pages de la chambre : le thème PrestaShop a besoin de scripts en ligne.
+     */
+    private function sendSecurityHeaders()
+    {
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        if (Tools::usingSecureMode()) {
+            header('Strict-Transport-Security: max-age=31536000');
+        }
     }
 
     /**
