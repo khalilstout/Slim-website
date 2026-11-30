@@ -283,6 +283,10 @@ function productRow(product: Product, index: number, category: Category, onOpen:
   const iconName = CATEGORY_ICONS[category.slug] ?? 'note';
   const add = h('button', { class: 'round add', ariaLabel: `Ajouter ${product.name} au panier` }, icon('plus'));
   bindAddToCart(add, product, iconName, 'plus');
+  // Le clic sur « + » ne doit pas remonter à la ligne (qui ouvrirait la fiche). On ne
+  // peut pas s'en remettre à `closest('.add')` dans la ligne : l'ajout peut se terminer
+  // avant que le clic n'y arrive, et l'icône cliquée a alors déjà été remplacée.
+  add.addEventListener('click', (event) => event.stopPropagation());
 
   const row = h(
     'li',
@@ -294,10 +298,8 @@ function productRow(product: Product, index: number, category: Category, onOpen:
     h('span', { class: 'price' }, product.price),
     add,
   );
-  // toute la ligne est cliquable, sauf le bouton « + »
-  row.addEventListener('click', (event) => {
-    if (!(event.target as Element).closest('.add')) onOpen();
-  });
+  // toute la ligne est cliquable (le bouton « + » arrête son clic, voir plus haut)
+  row.addEventListener('click', onOpen);
   return row;
 }
 // ----- Fiche détaillée d'un article -----

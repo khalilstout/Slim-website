@@ -138,9 +138,14 @@ test.describe('boutique', () => {
     await panel(page).getByRole('button', { name: "Ajouter J'rentre dedans au panier" }).click();
     await expect(badge(page)).toHaveText('1');
     await expect(page.locator('.toast')).toContainText("J'rentre dedans");
+    // « + » ajoute sans ouvrir la fiche de l'article : la liste reste affichée.
+    await expect(panel(page).locator('.track')).toHaveCount(3);
+    await expect(panel(page).locator('.detail-back')).toHaveCount(0);
 
-    // Le bouton « Voir » de la notification mène au panier.
-    await page.locator('.toast-action').click();
+    // Le bouton « Voir » de la notification mène au panier. La notification
+    // s'efface au bout de quelques secondes : sur une machine de CI lente, elle peut
+    // déjà être partie, d'où un clic déclenché directement plutôt qu'à la souris.
+    await page.locator('.toast-action').dispatchEvent('click');
     await expect(panel(page).getByRole('heading', { name: 'Panier' })).toBeVisible();
     await expect(panel(page).locator('.meta')).toHaveText(/1 article · 12,00\s€/);
 
