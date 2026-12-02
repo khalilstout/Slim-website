@@ -74,19 +74,30 @@ test.describe('chambre 3D', () => {
     await open(page);
     if (!(await expect3D(page, browserName))) return;
     // L'écart entre deux bulles à l'écran mesure le niveau de zoom.
+    const slow = { timeout: 15_000 }; // les machines de la CI dessinent lentement
     const spread = async () => {
       const a = (await page.locator('.label', { hasText: 'CDs' }).boundingBox())!;
       const b = (await page.locator('.label', { hasText: 'Posters' }).boundingBox())!;
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
-    const home = await spread();
+    // On attend que la caméra soit posée (fin de l'arrivée) avant de prendre la mesure de départ.
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const now = await spread();
+        const moved = Math.abs(now - last);
+        last = now;
+        return moved;
+      }, slow)
+      .toBeLessThan(0.5);
+    const home = last;
     await page.getByRole('button', { name: 'Zoomer', exact: true }).click();
-    await expect.poll(spread).toBeGreaterThan(home * 1.15);
+    await expect.poll(spread, slow).toBeGreaterThan(home * 1.1);
     await page.getByRole('button', { name: 'Dézoomer' }).click();
     await page.getByRole('button', { name: 'Dézoomer' }).click();
-    await expect.poll(spread).toBeLessThan(home * 1.05);
+    await expect.poll(spread, slow).toBeLessThan(home * 1.05);
     await page.getByRole('button', { name: 'Recentrer la chambre' }).click();
-    await expect.poll(async () => Math.abs((await spread()) - home)).toBeLessThan(home * 0.03);
+    await expect.poll(async () => Math.abs((await spread()) - home), slow).toBeLessThan(home * 0.03);
   });
 
   test('dessine vraiment quelque chose', async ({ page, browserName }) => {

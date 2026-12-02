@@ -400,6 +400,7 @@ export function createRoomView(
   const projected = new THREE.Vector3();
   const offset = new THREE.Vector3();
   let previous = 0;
+  let lastCamera = 0;
   function frame(now: number) {
     requestAnimationFrame(frame);
     // Temps écoulé depuis l'image précédente, borné : un onglet resté en arrière-plan ne fait pas de bond.
@@ -410,7 +411,11 @@ export function createRoomView(
     character?.update(dt);
     dust.rotation.y = now * 0.00002;
     dust.position.y = Math.sin(now * 0.0003) * 0.35;
-    const ease = intro ? 0.03 : 0.08; // la caméra s'approche plus lentement pendant l'arrivée
+    // Douceur comptée en temps, pas en images : la caméra va aussi vite sur une machine lente.
+    const frames = Math.min(0.25, (now - (lastCamera || now)) / 1000) * 60;
+    lastCamera = now;
+    const eased = (perFrame: number) => 1 - Math.pow(1 - perFrame, frames);
+    const ease = eased(intro ? 0.03 : 0.08); // la caméra s'approche plus lentement pendant l'arrivée
     if (animating) {
       zoomGoal = null;
       // On glisse vers la cible en gardant l'angle de vue courant (sauf « recentrer »).
@@ -419,7 +424,7 @@ export function createRoomView(
       const nextDistance = distance + (goal.distance - distance) * ease;
       controls.target.lerp(goal.target, ease);
       offset.normalize();
-      if (recentering) offset.lerp(homeDirection, ease * 1.5).normalize();
+      if (recentering) offset.lerp(homeDirection, Math.min(1, ease * 1.5)).normalize();
       camera.position.copy(controls.target).addScaledVector(offset, nextDistance);
       const turned = !recentering || offset.distanceToSquared(homeDirection) < 1e-5;
       if (turned && controls.target.distanceToSquared(goal.target) < 1e-6 && Math.abs(goal.distance - nextDistance) < 1e-3) {
@@ -428,7 +433,7 @@ export function createRoomView(
     } else if (zoomGoal !== null) {
       offset.copy(camera.position).sub(controls.target);
       const distance = offset.length();
-      const nextDistance = distance + (zoomGoal - distance) * ZOOM_EASE;
+      const nextDistance = distance + (zoomGoal - distance) * eased(ZOOM_EASE);
       camera.position.copy(controls.target).addScaledVector(offset.normalize(), nextDistance);
       if (Math.abs(zoomGoal - nextDistance) < 1e-3) zoomGoal = null;
     }
