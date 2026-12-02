@@ -45,7 +45,48 @@ test.describe('chambre 3D', () => {
       await expect(page.locator('.label', { hasText: name })).toBeVisible();
     }
     await expect(page.locator('.hint')).toBeVisible();
+    await expect(page.locator('.hint')).toContainText('glisse pour tourner');
     expect(errors).toEqual([]);
+  });
+
+  test('un objet ouvert laisse les autres bulles à l’écran, à côté du panneau', async ({ page, browserName, isMobile }) => {
+    test.skip(isMobile, 'sur téléphone, le volet du bas recouvre une partie de la chambre');
+    await open(page, './#posters');
+    if (!(await expect3D(page, browserName))) return;
+    const viewport = page.viewportSize()!;
+    // La caméra glisse en douceur : on attend qu'elle se pose.
+    await expect
+      .poll(async () => {
+        const edge = (await panel(page).boundingBox())!.x;
+        const boxes = await Promise.all(
+          ['CDs', 'Vêtements', 'Posters', 'Actus'].map((name) => page.locator('.label', { hasText: name }).boundingBox()),
+        );
+        return boxes.every((box) => box && box.x >= 0 && box.x + box.width <= edge && box.y >= 0 && box.y + box.height <= viewport.height);
+      })
+      .toBe(true);
+    // … et un autre objet s'ouvre en un clic, sans fermer le panneau.
+    await page.locator('.label', { hasText: 'CDs' }).click();
+    await expect(panel(page).getByRole('heading', { name: 'CDs' })).toBeVisible();
+  });
+
+  test('les boutons de zoom rapprochent, éloignent et recentrent la chambre', async ({ page, browserName, isMobile }) => {
+    test.skip(isMobile, 'sur téléphone, on zoome en pinçant : pas de boutons');
+    await open(page);
+    if (!(await expect3D(page, browserName))) return;
+    // L'écart entre deux bulles à l'écran mesure le niveau de zoom.
+    const spread = async () => {
+      const a = (await page.locator('.label', { hasText: 'CDs' }).boundingBox())!;
+      const b = (await page.locator('.label', { hasText: 'Posters' }).boundingBox())!;
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const home = await spread();
+    await page.getByRole('button', { name: 'Zoomer', exact: true }).click();
+    await expect.poll(spread).toBeGreaterThan(home * 1.15);
+    await page.getByRole('button', { name: 'Dézoomer' }).click();
+    await page.getByRole('button', { name: 'Dézoomer' }).click();
+    await expect.poll(spread).toBeLessThan(home * 1.05);
+    await page.getByRole('button', { name: 'Recentrer la chambre' }).click();
+    await expect.poll(async () => Math.abs((await spread()) - home)).toBeLessThan(home * 0.03);
   });
 
   test('dessine vraiment quelque chose', async ({ page, browserName }) => {
@@ -172,15 +213,18 @@ test.describe('boutique', () => {
     await expect(panel(page)).toContainText('Version de démonstration');
   });
 
-  test('les flèches passent d’un rayon à l’autre', async ({ page }) => {
+  test('les onglets du panneau passent d’une rubrique à l’autre, Actus compris', async ({ page }) => {
     await open(page, './#cd-stack');
-    await panel(page).getByRole('button', { name: /Rayon suivant/ }).click();
+    const tabs = panel(page).getByRole('navigation', { name: 'Rubriques' });
+    await expect(tabs.getByRole('button')).toHaveText(['CDs', 'Vêtements', 'Posters', 'Actus']);
+    await expect(tabs.locator('[aria-current]')).toHaveText('CDs');
+
+    await tabs.getByRole('button', { name: 'Vêtements' }).click();
     await expect(panel(page).getByRole('heading', { name: 'Vêtements' })).toBeVisible();
-    await panel(page).getByRole('button', { name: /Rayon suivant/ }).click();
-    await expect(panel(page).getByRole('heading', { name: 'Posters' })).toBeVisible();
-    await panel(page).getByRole('button', { name: /Rayon suivant/ }).click();
-    await expect(panel(page).getByRole('heading', { name: 'CDs' })).toBeVisible();
-    await panel(page).getByRole('button', { name: /Rayon précédent/ }).click();
+    await expect(tabs.locator('[aria-current]')).toHaveText('Vêtements');
+    await tabs.getByRole('button', { name: 'Actus' }).click();
+    await expect(panel(page).getByRole('heading', { name: 'Actus' })).toBeVisible();
+    await tabs.getByRole('button', { name: 'Posters' }).click();
     await expect(panel(page).getByRole('heading', { name: 'Posters' })).toBeVisible();
   });
 });
@@ -188,7 +232,7 @@ test.describe('boutique', () => {
 test.describe('navigation', () => {
   test('le menu ouvre les rubriques et indique où l’on est', async ({ page }) => {
     await open(page);
-    const nav = page.getByRole('navigation');
+    const nav = page.getByRole('navigation', { name: 'Navigation' });
     await expect(nav.getByRole('button', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
 
     await nav.getByRole('button', { name: 'Merch' }).click();

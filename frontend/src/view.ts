@@ -14,7 +14,13 @@ const HOME_AZIMUTH = -Math.PI / 4;
 const HOME_POLAR = 1.08;
 /** Taille de la chambre à faire tenir à l'écran (largeur vue de l'angle, hauteur). */
 const FIT = { width: 8.6, widthPortrait: 7.7, height: 7.1 };
-const FOCUS_RATIO = 0.66; // distance caméra quand un objet est sélectionné, par rapport à la vue d'ensemble
+// Objet sélectionné : la caméra s'approche un peu et se tourne un peu vers lui, sans
+// s'y coller, pour que le reste de la chambre (et ses bulles) reste visible et cliquable.
+const FOCUS_RATIO = 0.9; // distance de la caméra par rapport à la vue d'ensemble (1 = pas de zoom)
+const FOCUS_PULL = 0.3; // part du trajet vers l'objet (0 = la vue ne bouge pas, 1 = centrée sur lui)
+const WHEEL_ZOOM = 0.0015; // sensibilité de la molette (plus grand = zoom plus rapide)
+const ZOOM_EASE = 0.14; // douceur du zoom (plus petit = plus doux, plus lent)
+const ZOOM_STEP = 0.8; // un appui sur « + » rapproche d'autant (et « − » éloigne d'autant)
 const INTRO_HEIGHT = 6; // hauteur d'où descend la chambre à l'arrivée
 const INTRO_DARK = 0.12; // luminosité de la chambre au début de l'arrivée (elle « s'allume »)
 const HIGHLIGHT_OPACITY = 0.28;
@@ -120,8 +126,12 @@ function collectFaces(room: THREE.Object3D, items: Interactable[]): Map<string, 
 export interface RoomView {
   /** Résolue quand l'animation d'arrivée est terminée. */
   ready: Promise<void>;
-  /** Centre la caméra sur un objet, ou revient à la vue d'ensemble avec `null`. */
+  /** Met un objet en avant (léger rapprochement), ou revient à la vue d'ensemble avec `null`. */
   focus(id: string | null): void;
+  /** Boutons de zoom : `1` rapproche d'un cran, `-1` éloigne d'un cran. */
+  zoom(direction: 1 | -1): void;
+  /** Remet la caméra à sa place de départ (angle, distance), en douceur. */
+  recenter(): void;
   /**
    * Place occupée par le panneau, en pixels, à droite (ordinateur) ou en bas
    * (téléphone). La chambre glisse pour rester centrée dans l'espace libre.
@@ -277,7 +287,34 @@ export function createRoomView(
   let baseDistance = 10;
   let animating = false;
   const goal = { target: HOME_TARGET.clone(), distance: baseDistance };
-  controls.addEventListener('start', () => (animating = false));
+  let recentering = false; // l'angle de vue revient aussi à celui de départ
+  let zoomGoal: number | null = null; // distance visée par la molette et les boutons de zoom
+  controls.addEventListener('start', () => {
+    animating = recentering = false;
+    zoomGoal = null;
+  });
+  /** Zoom en douceur : `factor` < 1 rapproche, > 1 éloigne. Les appuis rapprochés se cumulent. */
+  function zoomBy(factor: number) {
+    const from = animating ? goal.distance : (zoomGoal ?? camera.position.distanceTo(controls.target));
+    const next = Math.min(controls.maxDistance, Math.max(controls.minDistance, from * factor));
+    if (animating) goal.distance = next;
+    else zoomGoal = next;
+  }
+  // La molette : OrbitControls zoome par à-coups, on la reprend pour glisser vers la distance voulue.
+  // (Le pincement sur écran tactile reste géré par OrbitControls, il suit déjà les doigts.)
+  renderer.domElement.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      zoomBy(Math.exp(Math.max(-120, Math.min(120, delta)) * WHEEL_ZOOM));
+    },
+    { capture: true, passive: false },
+  );
+  /** Point que regarde la caméra : le centre de la chambre, tiré un peu vers l'objet sélectionné. */
+  const aimAt = (entry: Entry | null) =>
+    entry ? goal.target.copy(HOME_TARGET).lerp(entry.center, FOCUS_PULL) : goal.target.copy(HOME_TARGET);
 
   // Le canevas garde toujours la taille de l'écran : quand le panneau s'ouvre,
   // on ne le redimensionne pas (cela ferait clignoter l'image), on décale la vue.
@@ -375,15 +412,25 @@ export function createRoomView(
     dust.position.y = Math.sin(now * 0.0003) * 0.35;
     const ease = intro ? 0.03 : 0.08; // la caméra s'approche plus lentement pendant l'arrivée
     if (animating) {
-      // On glisse vers la cible en gardant l'angle de vue courant.
+      zoomGoal = null;
+      // On glisse vers la cible en gardant l'angle de vue courant (sauf « recentrer »).
       offset.copy(camera.position).sub(controls.target);
       const distance = offset.length();
       const nextDistance = distance + (goal.distance - distance) * ease;
       controls.target.lerp(goal.target, ease);
-      camera.position.copy(controls.target).addScaledVector(offset.normalize(), nextDistance);
-      if (controls.target.distanceToSquared(goal.target) < 1e-6 && Math.abs(goal.distance - nextDistance) < 1e-3) {
-        animating = false;
+      offset.normalize();
+      if (recentering) offset.lerp(homeDirection, ease * 1.5).normalize();
+      camera.position.copy(controls.target).addScaledVector(offset, nextDistance);
+      const turned = !recentering || offset.distanceToSquared(homeDirection) < 1e-5;
+      if (turned && controls.target.distanceToSquared(goal.target) < 1e-6 && Math.abs(goal.distance - nextDistance) < 1e-3) {
+        animating = recentering = false;
       }
+    } else if (zoomGoal !== null) {
+      offset.copy(camera.position).sub(controls.target);
+      const distance = offset.length();
+      const nextDistance = distance + (zoomGoal - distance) * ZOOM_EASE;
+      camera.position.copy(controls.target).addScaledVector(offset.normalize(), nextDistance);
+      if (Math.abs(zoomGoal - nextDistance) < 1e-3) zoomGoal = null;
     }
     controls.update();
 
@@ -429,7 +476,7 @@ export function createRoomView(
     },
     focus(id) {
       focused = entries.find((e) => e.item.id === id) ?? null;
-      goal.target.copy(focused ? focused.center : HOME_TARGET);
+      aimAt(focused);
       goal.distance = focused ? baseDistance * FOCUS_RATIO : baseDistance;
       animating = true;
       highlight(focused);
@@ -438,6 +485,14 @@ export function createRoomView(
         const [x, z] = standPoint(focused.item.zone, characterSettings.walkArea);
         character.walkTo(x, z, focused.center.x, focused.center.z);
       }
+    },
+    zoom(direction) {
+      zoomBy(direction > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    },
+    recenter() {
+      aimAt(focused);
+      goal.distance = focused ? baseDistance * FOCUS_RATIO : baseDistance;
+      animating = recentering = true;
     },
   };
 }

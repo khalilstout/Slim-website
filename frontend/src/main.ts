@@ -31,6 +31,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
 const ICON_PATHS = {
   bag: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  center: '<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
   minus: '<path d="M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -102,7 +103,29 @@ const cartButton = h(
 
 const viewEl = h('div', { class: 'view' });
 const labelsEl = h('div', { class: 'labels' });
-const hint = h('p', { class: 'hint', hidden: true }, 'Clique sur les objets de la chambre');
+// Mode d'emploi en une ligne, adapté à l'appareil (doigt ou souris).
+const touch = window.matchMedia('(pointer: coarse)').matches;
+const hint = h(
+  'p',
+  { class: 'hint', hidden: true },
+  ...(touch
+    ? ['Touche les objets', 'glisse pour tourner', 'pince pour zoomer']
+    : ['Clique sur les objets', 'glisse pour tourner', 'molette pour zoomer']
+  ).map((step) => h('span', {}, step)),
+);
+// Boutons de zoom : rappellent qu'on peut zoomer, et servent sans molette ni pavé tactile.
+const tool = (name: IconName, label: string, action: () => void) => {
+  const button = h('button', { class: 'round tool', ariaLabel: label, title: label }, icon(name));
+  button.addEventListener('click', action);
+  return button;
+};
+const viewTools = h(
+  'div',
+  { class: 'view-tools' },
+  tool('plus', 'Zoomer', () => view?.zoom(1)),
+  tool('minus', 'Dézoomer', () => view?.zoom(-1)),
+  tool('center', 'Recentrer la chambre', () => view?.recenter()),
+);
 const loader = h(
   'div',
   { class: 'loader' },
@@ -114,7 +137,7 @@ const toast = h('div', { class: 'toast', role: 'status' });
 
 app.append(
   h('header', { class: 'topbar' }, brand, h('nav', { ariaLabel: 'Navigation' }, navHome, navNews, navMerch), cartButton),
-  h('main', { class: 'stage' }, viewEl, labelsEl, hint),
+  h('main', { class: 'stage' }, viewEl, labelsEl, hint, viewTools),
   panel,
   toast,
   loader,
@@ -236,7 +259,7 @@ function shelfHead(item: Interactable, slug: string, title: string, meta?: strin
     title,
     meta,
     art: cover({ id: shopItems.indexOf(item) + 3, image: null }, iconName, 'large'),
-    footer: shopFooter(item),
+    footer: sectionTabs(item),
   };
 }
 
@@ -363,25 +386,23 @@ function showProduct(item: Interactable, category: Category, index: number) {
   });
 }
 
-function shopFooter(item: Interactable): HTMLElement | null {
-  if (shopItems.length < 2) return null;
-  // Rayon précédent / suivant, dans l'ordre de config.ts.
-  const index = shopItems.indexOf(item);
-  const previous = shopItems[(index - 1 + shopItems.length) % shopItems.length];
-  const next = shopItems[(index + 1) % shopItems.length];
-  const skip = (target: Interactable, iconName: IconName, before: boolean) => {
-    const label = h('span', {}, target.label ?? '');
-    const button = h('button', { ariaLabel: `Rayon ${before ? 'précédent' : 'suivant'} : ${target.label ?? ''}` });
-    button.append(...(before ? [icon(iconName, 18), label] : [label, icon(iconName, 18)]));
-    button.addEventListener('click', () => select(target.id));
-    return button;
-  };
-  const dots = h(
-    'span',
-    { class: 'dots', ariaHidden: 'true' },
-    ...shopItems.map((entry) => h('i', { class: entry === item ? 'on' : '' })),
+/**
+ * Onglets en bas du panneau : toutes les rubriques (les objets à bulle), pour passer
+ * de l'une à l'autre en un geste. Rien pour un easter egg, qui n'est pas une rubrique.
+ */
+function sectionTabs(item: Interactable): HTMLElement | null {
+  const sections = interactables.filter((entry) => entry.label);
+  if (!item.label || sections.length < 2) return null;
+  return h(
+    'nav',
+    { class: 'panel-tabs', ariaLabel: 'Rubriques' },
+    ...sections.map((entry) => {
+      const tab = h('button', { class: 'panel-tab' }, entry.label ?? '');
+      if (entry === item) tab.setAttribute('aria-current', 'page');
+      else tab.addEventListener('click', () => select(entry.id));
+      return tab;
+    }),
   );
-  return h('div', { class: 'panel-nav' }, skip(previous, 'previous', true), dots, skip(next, 'next', false));
 }
 
 async function showShop(item: Interactable, slug: string) {
@@ -432,7 +453,7 @@ function select(id: string) {
     void showShop(item, action.category);
   } else if (action.type === 'text') {
     setSection(id === 'computer' ? 'news' : 'home');
-    openPanel({ overline, title: action.title, art, body: paragraphs(action.body) });
+    openPanel({ overline, title: action.title, art, body: paragraphs(action.body), footer: sectionTabs(item) });
   } else {
     setSection('home');
     const frame = h('iframe', {

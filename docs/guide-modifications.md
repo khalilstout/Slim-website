@@ -87,7 +87,7 @@ Modifier les nombres dans `config.ts`, la page se recharge.
   meuble reste cliquable).
 - Un objet caché derrière un autre n'est pas cliquable : c'est le premier
   point touché par le clic qui compte.
-- L'**ordre** des entrées `shop` dans le tableau est l'ordre des flèches en
+- L'**ordre** des entrées `shop` dans le tableau est l'ordre des onglets en
   bas du panneau.
 - `#panier` ouvre le panier : ne pas utiliser `panier` comme `id`.
 - Les tests (`tests/unit/config.test.ts`) refusent une zone à l'envers, hors
@@ -184,7 +184,9 @@ Tout est dans `frontend/src/main.ts`, sauf mention contraire.
 | Menu (Accueil, Actus, Merch) et ce que fait chaque bouton | `navHome`, `navNews`, `navMerch` et la section « Événements » |
 | Bouton panier | `cartButton`, `updateBadge` |
 | Nom sur l'écran de chargement | `loader` |
-| Indication « Clique sur les objets… » | `hint` |
+| Indication « Clique sur les objets · glisse pour tourner… » | `hint` |
+| Boutons zoom / dézoom / recentrer (ordinateur) | `viewTools` |
+| Onglets de rubriques en bas du panneau | `sectionTabs` |
 | Petite ligne au-dessus des titres (« Playlist merch », « Ta sélection », « Easter egg ») | `overline` dans `showShop`, `renderCart`, `select` |
 | Lignes d'articles d'un rayon | `productRow` |
 | Détail d'un article | `ShowProduct`| 
@@ -222,7 +224,9 @@ orange repris des fenêtres de la chambre.
 | Bulles au-dessus des objets | `.label` |
 | En-tête du panneau (pochette, titre) | `.panel-head`, `.overline`, `.cover.large` |
 | Carte d'un article | `.track`, `.cover`, `.round`, `.stepper` |
-| Pied du panneau (changement de rayon, total) | `.panel-nav`, `.dots`, `.panel-total` |
+| Pied du panneau (onglets de rubriques, total) | `.panel-tabs`, `.panel-tab`, `.panel-total` |
+| Boutons de zoom | `.view-tools`, `.round.tool` |
+| Largeur du panneau | Variable `--panel` |
 | Notification | `.toast` |
 | Écran de chargement et barres animées | `.loader`, `.bars` |
 | Options liées aux détails | `*-details` |
@@ -272,7 +276,10 @@ Fichier : `frontend/src/view.ts`, constantes en haut du fichier.
 | `HOME_TARGET` | Point regardé par la caméra au repos. |
 | `HOME_AZIMUTH`, `HOME_POLAR` | Angle de vue au repos (autour de la chambre, hauteur). |
 | `FIT` | Place que prend la chambre à l'écran, sur ordinateur et en portrait (plus petit = chambre plus grande). |
-| `FOCUS_RATIO` | Rapprochement quand un objet est sélectionné (plus petit = plus près). |
+| `FOCUS_RATIO` | Rapprochement quand un objet est sélectionné (plus petit = plus près, `1` = aucun). |
+| `FOCUS_PULL` | Recentrage vers l'objet sélectionné (`0` = la chambre reste centrée, `1` = l'objet au centre). |
+| `ZOOM_STEP` | Pas des boutons `+` / `−` (plus petit = pas plus grand). |
+| `WHEEL_ZOOM`, `ZOOM_EASE` | Molette : sensibilité, et douceur du zoom (plus petit = plus doux). |
 | `HIGHLIGHT_OPACITY` | Force de la surbrillance d'un objet survolé. Sa couleur est dans `createRoomView` (`glow`). |
 | `controls.min…` / `controls.max…` | Jusqu'où l'utilisateur peut tourner et zoomer. |
 | Glissement de la chambre quand le panneau s'ouvre | Dans `frame()`, le `0.12` de « La vue glisse… » (plus grand = plus rapide). La place du panneau est mesurée par `syncInset` dans `main.ts`. |
