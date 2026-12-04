@@ -295,7 +295,7 @@ Ce que le site charge (`frontend/src/assets/`) :
 | Fichier | Contenu | Vient de |
 | --- | --- | --- |
 | `room.glb` | Le modèle 3D, sans textures (130 Ko). | `Ressources/bundle_001/models/room_assemble_no-textures_001.glb` |
-| `room-base.jpg` | Texture de toute la chambre, lumières comprises, agrandie à 2048 px. | `Ressources/room_texture_rtk01/room_merged_baseColor_rtk01.png`, passé par `tools/upscale-texture.py` |
+| `room-base.png` | Texture de toute la chambre, lumières comprises (768 px, pixel art). | `Ressources/room_texture_rtk01/room_merged_baseColor_rtk01.png`, copié tel quel |
 | `posters-base.jpg` | Planche des petits posters du mur. | `Ressources/bundle_001/textures/posters_baseColor_002.png`, converti en JPEG |
 
 Les fichiers sources (`.blend`, textures d'origine) sont dans
@@ -308,7 +308,7 @@ chaque **matériau** du modèle, d'après son nom dans Blender :
 
 | Matériau Blender | Texture appliquée |
 | --- | --- |
-| `room_mat` | `room-base.jpg` |
+| `room_mat` | `room-base.png` |
 | `posters_mat` | `posters-base.jpg` |
 | `main_posters_mat` | Un morceau de `posters-base.jpg`, choisi dans `config.ts` (voir plus bas) |
 | `screen_mat` | Une image animée dessinée par le code (`createScreen`) |
@@ -318,9 +318,8 @@ chaque **matériau** du modèle, d'après son nom dans Blender :
 1. Exporter depuis Blender en glTF binaire (`.glb`), **sans** les textures, en
    gardant les noms de matériaux ci-dessus.
 2. Remplacer `frontend/src/assets/room.glb` et les textures qui ont changé.
-3. Agrandir la texture de la chambre (voir « Netteté des textures » plus bas),
-   ou la copier telle quelle sous le nom `room-base.jpg` si elle est déjà
-   livrée en grand.
+3. Copier la texture de la chambre telle quelle sous le nom `room-base.png`
+   (voir « Netteté des textures » plus bas).
 4. Convertir la planche des posters en JPEG pour l'alléger (6,5 Mo → 1,5 Mo).
    Sur Mac :
    ```sh
@@ -333,20 +332,12 @@ chaque **matériau** du modèle, d'après son nom dans Blender :
 
 ### Netteté des textures
 
-La texture livrée fait 768 pixels pour toute la chambre : un peu floue quand on
-zoome. Les images d'origine qui ont servi à la
-peindre dans Blender (`room_baking…`, `room_ao…`) ne sont pas dans le bundle :
-on ne peut donc pas la recalculer en plus grand depuis les fichiers `.blend`.
-
-En attendant, `tools/upscale-texture.py` l'agrandit à 2048 pixels avec un
-réseau de neurones (EDSR, via OpenCV) : les bords deviennent nets, mais aucun
-détail n'est inventé. Les commandes sont en tête du script. Il remplit aussi
-les zones vides de la planche avec les couleurs voisines, pour qu'aucun liseré
-blanc n'apparaisse au bord des objets.
-
-Le vrai remède est côté Blender : refaire le rendu des textures en 2048 ou
-4096 pixels (ou en deux ou trois planches), et fournir les images des grands
-posters et de l'écran. Il n'y a alors rien à changer dans le code.
+- La texture de la chambre (768 px) est du pixel art : elle est affichée « au
+  plus proche » (Closest dans Blender), sans lissage, donc nette quand on zoome.
+- Réglage : `loadTexture(roomTextureUrl, true)` dans `frontend/src/room.ts`
+  (`magFilter = NearestFilter`). De loin, elle reste lissée pour ne pas scintiller.
+- Ne pas l'agrandir ni la convertir en JPEG : la copier telle quelle (PNG).
+- La planche des posters garde le lissage normal (illustrations en 2048 px).
 
 Un matériau dont le nom n'est pas dans le tableau reste sans texture et un
 avertissement apparaît dans la console du navigateur : ajouter une ligne à

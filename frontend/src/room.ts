@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import modelUrl from './assets/room.glb?url';
 import postersTextureUrl from './assets/posters-base.jpg?url';
-import roomTextureUrl from './assets/room-base.jpg?url';
+import roomTextureUrl from './assets/room-base.png?url';
 import { mainPosters } from './config';
 
 export interface Room {
@@ -16,11 +16,16 @@ export interface Room {
   update(now: number): void;
 }
 
-async function loadTexture(url: string): Promise<THREE.Texture> {
+/**
+ * `pixelArt` : la texture est affichée « au plus proche » (Closest dans Blender), pixels
+ * nets quand on zoome, comme l'a prévu l'artiste. De loin, elle reste lissée pour ne pas scintiller.
+ */
+async function loadTexture(url: string, pixelArt = false): Promise<THREE.Texture> {
   const texture = await new THREE.TextureLoader().loadAsync(url);
   texture.flipY = false; // convention des fichiers .glb
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
+  if (pixelArt) texture.magFilter = THREE.NearestFilter;
   return texture;
 }
 
@@ -84,7 +89,7 @@ function remapMainPosters(geometry: THREE.BufferGeometry): void {
 export async function loadRoom(): Promise<Room> {
   const [gltf, roomTexture, postersTexture] = await Promise.all([
     new GLTFLoader().loadAsync(modelUrl),
-    loadTexture(roomTextureUrl),
+    loadTexture(roomTextureUrl, true),
     loadTexture(postersTextureUrl),
   ]);
   const screen = createScreen();

@@ -69,7 +69,7 @@ script du module) qu'au premier démarrage, sur des volumes vides.
 | `frontend/src/assets/` | Le modèle 3D de la chambre et ses textures, prêts pour le web. |
 | `frontend/tests/` | Tests unitaires (`unit/`) et tests navigateur (`e2e/`). |
 | `Ressources/bundle_001/` | Sources Blender et textures d'origine de la chambre. |
-| `tools/` | Scripts de fabrication : le bonhomme (Blender), l'agrandissement de la texture de la chambre. |
+| `tools/` | Scripts de fabrication : le bonhomme (Blender). |
 | `tests/integration/` | Test d'une vraie boutique PrestaShop en fonctionnement. |
 | `prestashop/modules/slimroom/` | Module PrestaShop : affiche la chambre en page d'accueil et fournit l'API catalogue / panier. |
 | `prestashop/post-install/` | Script lancé une fois après l'installation de PrestaShop (installe le module). |
@@ -85,8 +85,8 @@ script du module) qu'au premier démarrage, sur des volumes vides.
 - La chambre est le modèle Blender (`bundle_001`). Il est fusionné en une seule
   pièce : les objets cliquables sont des zones réglées à la main dans
   `config.ts`, à réajuster si un meuble bouge dans une prochaine version.
-- La texture de la chambre est un agrandissement de celle de 768 pixels : nette,
-  mais sans détail supplémentaire.
+- La texture de la chambre (768 pixels) est du pixel art, affiché sans lissage :
+  les pixels se voient de près, c'est voulu.
 - Le bonhomme est un modèle fabriqué par un script Blender
   (`tools/build-character.py`), d'après une photo de référence : un personnage
   stylisé, pas un portrait ni un modèle sculpté par un graphiste.
