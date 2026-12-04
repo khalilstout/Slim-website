@@ -3,7 +3,7 @@
     python3 -m venv venv && ./venv/bin/pip install "opencv-contrib-python-headless<5" numpy
     curl -L -o EDSR_x4.pb https://github.com/Saafke/EDSR_Tensorflow/raw/master/models/EDSR_x4.pb
     ./venv/bin/python tools/upscale-texture.py \\
-        Ressources/bundle_001/textures/room_baseColor.png EDSR_x4.pb frontend/src/assets/room-base.jpg
+        Ressources/room_texture_rtk01/room_merged_baseColor_rtk01.png EDSR_x4.pb frontend/src/assets/room-base.jpg
 
 C'est un agrandissement « intelligent » (réseau EDSR, via OpenCV) : il rend les
 bords nets mais n'invente pas de détail. Le vrai remède reste un rendu des

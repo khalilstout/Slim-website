@@ -295,7 +295,7 @@ Ce que le site charge (`frontend/src/assets/`) :
 | Fichier | Contenu | Vient de |
 | --- | --- | --- |
 | `room.glb` | Le modèle 3D, sans textures (130 Ko). | `Ressources/bundle_001/models/room_assemble_no-textures_001.glb` |
-| `room-base.jpg` | Texture de toute la chambre, lumières comprises, agrandie à 2048 px. | `Ressources/bundle_001/textures/room_baseColor.png`, passé par `tools/upscale-texture.py` |
+| `room-base.jpg` | Texture de toute la chambre, lumières comprises, agrandie à 2048 px. | `Ressources/room_texture_rtk01/room_merged_baseColor_rtk01.png`, passé par `tools/upscale-texture.py` |
 | `posters-base.jpg` | Planche des petits posters du mur. | `Ressources/bundle_001/textures/posters_baseColor_002.png`, converti en JPEG |
 
 Les fichiers sources (`.blend`, textures d'origine) sont dans
