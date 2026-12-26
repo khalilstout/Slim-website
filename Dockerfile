@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM prestashop/prestashop:9.2.1-apache
+FROM prestashop/prestashop:9.2.2-apache
 # L'installeur de PrestaShop 9 supprime lui-même son dossier install/ ; le script
 # de démarrage de l'image tente de le supprimer une seconde fois, échoue, et le
 # conteneur s'arrête avant les scripts post-installation. On rend ce `rm` tolérant.
